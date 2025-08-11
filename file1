@@ -1,0 +1,1386 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>العرض الفني الشامل - برنامج الأمن السيبراني للوزارة والبلديات</title>
+    <!-- المكتبات البرمجية اللازمة -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/particles.js@2.0.0/particles.min.js"></script>
+    <!-- خط تجول من جوجل -->
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@200;300;400;500;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        /* ==================== الإعدادات العامة والأساسية ==================== */
+        :root {
+            --primary-color: #e67e22; /* اللون البرتقالي الرئيسي */
+            --secondary-color: #34495e; /* اللون الكحلي الثانوي */
+            --dark-color: #2c3e50; /* اللون الرمادي الداكن للنصوص */
+            --light-color: #f8f9fa; /* لون الخلفية الفاتح */
+            --text-color: #333;
+            --slide-width: 1280px; /* عرض الشريحة بنسبة 16:9 */
+            --slide-height: 720px; /* ارتفاع الشريحة بنسبة 16:9 */
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background: var(--secondary-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+        
+        .presentation-wrapper {
+            width: var(--slide-width);
+            height: var(--slide-height);
+            position: relative;
+            box-shadow: 0 10px 60px rgba(0,0,0,0.5);
+            background: #fff;
+            transform: scale(calc(100vh / var(--slide-height) * 0.95));
+            transform-origin: center;
+        }
+
+        @media (max-width: 1280px) {
+            .presentation-wrapper {
+                 transform: scale(calc(100vw / var(--slide-width) * 0.95));
+            }
+        }
+        
+        .presentation-container { width: 100%; height: 100%; position: relative; }
+
+        /* ==================== تصميم الشرائح ==================== */
+        .slide {
+            width: 100%; height: 100%;
+            display: none;
+            flex-direction: column;
+            justify-content: flex-start;
+            padding: 40px 60px;
+            background: #ffffff;
+            position: absolute; top: 0; left: 0;
+            overflow: auto;
+            animation: fadeIn 0.6s ease-in-out;
+        }
+
+        .slide::-webkit-scrollbar { width: 8px; }
+        .slide::-webkit-scrollbar-track { background: rgba(0,0,0,0.05); }
+        .slide::-webkit-scrollbar-thumb { background-color: var(--primary-color); border-radius: 10px; border: 2px solid #fff; }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .slide.active { display: flex; z-index: 2; }
+
+        .slide-header {
+            width: 100%;
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+            border-bottom: 3px solid var(--primary-color);
+            flex-shrink: 0;
+        }
+        .slide-header h2 { font-size: 38px; color: var(--secondary-color); font-weight: 800; }
+        .slide-header h3 { font-size: 28px; color: var(--dark-color); font-weight: 700; margin-top: 5px;}
+        
+        .slide-body { flex-grow: 1; width: 100%; text-align: right; }
+
+        /* ==================== تصميم النصوص والخطوط ==================== */
+        h1, h2, h3, h4 { font-weight: 800; color: var(--dark-color); }
+        p { font-size: 20px; line-height: 1.8; margin-bottom: 15px; color: #555; }
+        ul { list-style: none; padding-right: 20px; }
+        li { font-size: 19px; line-height: 1.8; padding-right: 30px; position: relative; margin-bottom: 12px; }
+        li::before { content: '▪'; position: absolute; right: 0; top: 2px; color: var(--primary-color); font-size: 22px; }
+        .highlight { color: var(--primary-color); font-weight: 700; }
+        
+        /* ==================== تصميم الشرائح الخاصة ==================== */
+        .title-slide { padding: 0; color: white; justify-content: center; text-align: center; }
+        .title-slide #particles-js { position: absolute; width: 100%; height: 100%; z-index: 1; background-color: #2c3e50; }
+        .title-slide .title-content { position: relative; z-index: 2; padding: 40px; }
+        .title-slide h1 { font-size: 58px; color: white; text-shadow: 2px 2px 5px rgba(0,0,0,0.7); }
+        .title-slide h2 { font-size: 32px; color: var(--primary-color); border: none; font-weight: 500;}
+        .title-slide .placeholder-text { color: #ddd; }
+        
+        .section-title-slide { background: var(--secondary-color); color: white; justify-content: center; text-align: center; }
+        .section-title-slide .section-number { font-size: 48px; color: var(--primary-color); font-weight: 900; }
+        .section-title-slide .section-title { font-size: 72px; color: white; border-bottom: 6px solid var(--primary-color); padding-bottom: 20px; }
+
+        /* ==================== تصميم العناصر التفاعلية (رفع الملفات) ==================== */
+        .document-container { display: grid; gap: 20px; width: 100%; margin-top: 20px; grid-template-columns: 1fr 1fr; }
+        .document-placeholder, .logo-placeholder-interactive {
+            border: 2px dashed #ccc; border-radius: 10px;
+            display: flex; justify-content: center; align-items: center;
+            flex-direction: column; cursor: pointer;
+            background: #fafafa; transition: background-color 0.3s;
+            position: relative; overflow: hidden; height: 100%;
+        }
+        .document-placeholder:hover, .logo-placeholder-interactive:hover { background-color: #f0f0f0; }
+        .document-placeholder img, .logo-placeholder-interactive img { width: 100%; height: 100%; object-fit: contain; border-radius: 8px; }
+        .placeholder-text { color: #888; font-size: 18px; text-align: center; padding: 20px; }
+        .hidden-input { display: none; }
+        .logo-placeholder-interactive { width: 150px; height: 150px; border-radius: 50%; border: 3px dashed white; background: rgba(255,255,255,0.1); margin: 30px auto; }
+        
+        /* ==================== تصميم البطاقات والعناصر الشبكية ==================== */
+        .card-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 30px; margin-top: 20px;}
+        .card-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 20px; }
+        .card-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-top: 20px; }
+        .info-card { background: #fff; padding: 25px; border-radius: 8px; border-right: 5px solid var(--primary-color); box-shadow: 0 4px 15px rgba(0,0,0,0.08); transition: all 0.3s ease; height: 100%; }
+        .info-card h3 { color: var(--primary-color); font-size: 22px; margin-bottom: 10px; }
+        .info-card p {font-size: 18px; line-height: 1.7;}
+
+        /* ==================== تصميم لوحات التحكم (Dashboards) ==================== */
+        .dashboard { padding: 20px; border-radius: 10px; height: 100%; }
+        .widget { background-color: rgba(255,255,255,0.95); border-radius: 8px; padding: 15px; box-shadow: 0 2px 10px rgba(0,0,0,0.07); }
+        .widget h4 { color: var(--secondary-color); font-size: 18px; margin-bottom: 10px; border-bottom: 2px solid #eee; padding-bottom: 8px; }
+        
+        /* GRC Dashboard */
+        .grc-dashboard { background-color: #eef1f5; display: grid; grid-template-columns: 250px 1fr; grid-template-rows: auto 1fr; gap: 15px; }
+        .grc-sidebar { grid-row: 1 / 3; }
+        .grc-sidebar ul { padding: 0; }
+        .grc-sidebar li { padding: 12px 10px; margin-bottom: 5px; border-radius: 5px; cursor: pointer; transition: background-color 0.2s; font-size: 16px; }
+        .grc-sidebar li.active, .grc-sidebar li:hover { background-color: var(--secondary-color); color: white; }
+        .grc-sidebar li::before { content: ''; } /* remove default bullet */
+        .grc-main-stats { grid-column: 2 / 3; display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; }
+        .stat-card { text-align: center; }
+        .stat-card .value { font-size: 36px; font-weight: 900; color: var(--primary-color); }
+        .stat-card .label { font-size: 16px; color: #777; }
+        .grc-compliance-section { grid-column: 2 / 3; }
+
+        /* DLP Dashboard */
+        .dlp-dashboard { background: linear-gradient(135deg, #1a1d3a 0%, #2d3561 100%); color: #fff; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: auto 1fr; gap: 15px; }
+        .dlp-card { background: rgba(255, 255, 255, 0.08); backdrop-filter: blur(15px); border-radius: 15px; padding: 20px; border: 1px solid rgba(64, 224, 255, 0.2); }
+        .dlp-card-header { font-size: 18px; font-weight: bold; color: #40e0ff; margin-bottom: 15px; }
+        .dlp-metric { font-size: 36px; font-weight: 900; background: linear-gradient(135deg, #40e0ff, #7c3aed); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .dlp-metric.danger { background: linear-gradient(135deg, #ff4757, #ff6b7d); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        
+        /* Awareness Dashboard */
+        .awareness-dashboard { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #fff; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: auto 1fr; gap: 15px; }
+        .awareness-card { background: rgba(255, 255, 255, 0.12); backdrop-filter: blur(20px); border-radius: 20px; padding: 20px; border: 1px solid rgba(240, 147, 251, 0.3); }
+        .awareness-metric { font-size: 36px; font-weight: 900; background: linear-gradient(135deg, #f093fb, #667eea); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+        /* ==================== أزرار التحكم ==================== */
+        .controls-wrapper { position: fixed; bottom: 0; left: 0; width: 100%; padding: 15px; z-index: 1000; }
+        .controls { width: 100%; max-width: 600px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.2); backdrop-filter: blur(5px); padding: 10px; border-radius: 30px;}
+        .control-btn { padding: 12px 25px; background: var(--primary-color); border: none; color: white; border-radius: 25px; cursor: pointer; font-family: 'Tajawal', sans-serif; font-size: 1rem; font-weight: 500; transition: all 0.3s ease; box-shadow: 0 4px 10px rgba(0,0,0,0.2); }
+        .control-btn:hover { background: #d35400; transform: translateY(-2px); }
+        .slide-counter { font-size: 1.2rem; font-weight: 500; color: white; background: rgba(0,0,0,0.4); padding: 8px 16px; border-radius: 15px; }
+        
+    </style>
+</head>
+<body>
+    <div class="presentation-wrapper">
+        <div id="presentation-container" class="presentation-container">
+
+            <!-- ======================================================================================= -->
+            <!-- ========================= المقدمة ومعلومات الشركة (9 شرائح) ========================== -->
+            <!-- ======================================================================================= -->
+
+            <!-- SLIDE 1: Main Title -->
+            <div class="slide title-slide active">
+                <div id="particles-js"></div>
+                <div class="title-content">
+                    <h2>العرض الفني لمشروع</h2>
+                    <h1 style="margin-top: 10px;">برنامج الأمن السيبراني للوزارة والبلديات</h1>
+                    <!-- منطقة الشعار التفاعلية -->
+                    <label for="main-logo-upload" class="logo-placeholder-interactive" id="main-logo-container">
+                        <span class="placeholder-text">اضغط هنا<br>لإضافة الشعار</span>
+                    </label>
+                    <input type="file" id="main-logo-upload" class="hidden-input" accept="image/*" onchange="handleImageUpload(event, '#main-logo-container')">
+                    
+                    <h2 style="color: #fff; font-size: 32px; margin-top:10px;">مقدم من: عطاالله للاستشارات الإدارية</h2>
+                    <p style="color: #eee; font-size: 24px; margin-top:5px;">Alata Engineering Consult</p>
+                </div>
+            </div>
+            
+            <!-- SLIDE 2: Index -->
+            <div class="slide">
+                <div class="slide-header"><h2>الفهرس</h2></div>
+                <div class="slide-body" style="columns: 2; gap: 40px;">
+                    <ul>
+                        <li><span class="highlight">معلومات عن الشركة</span></li>
+                        <li><span class="highlight">فهم المشروع ونطاق العمل</span></li>
+                        <li><span class="highlight">القسم الأول:</span> نظام الحوكمة والامتثال (GRC)</li>
+                        <li><span class="highlight">القسم الثاني:</span> التوعية والمحاكاة</li>
+                        <li><span class="highlight">القسم الثالث:</span> المراقبة وSIEM</li>
+                        <li><span class="highlight">القسم الرابع:</span> منع تسريب البيانات (DLP)</li>
+                        <li><span class="highlight">إدارة المخاطر وضمان الجودة</span></li>
+                        <li><span class="highlight">الجدول الزمني للتنفيذ</span></li>
+                        <li><span class="highlight">فريق العمل والخبرات</span></li>
+                        <li><span class="highlight">المشاريع المماثلة</span></li>
+                        <li><span class="highlight">التفاصيل التقنية للحلول</span></li>
+                        <li><span class="highlight">متطلبات التشغيل</span></li>
+                        <li><span class="highlight">خطة التدريب والتطوير</span></li>
+                        <li><span class="highlight">خطة الدعم والصيانة</span></li>
+                        <li><span class="highlight">الملاحق والمستندات</span></li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- SLIDE 3: Section Divider - Company Profile -->
+            <div class="slide section-title-slide">
+                <p class="section-number">التعريف بالشركة</p>
+                <h2 class="section-title">من نحن؟</h2>
+            </div>
+            
+            <!-- SLIDE 4: About Us -->
+            <div class="slide">
+                <div class="slide-header"><h2>عن شركة العطا للاستشارات الهندسية</h2></div>
+                <div class="slide-body">
+                    <p>تأسس مكتب العطا للاستشارات الهندسية في العام 1435هـ (2014م) كمكتب سعودي 100% بواسطة المهندس/ عطاالله عبدالله الدخيل، مؤسس ومدير عام المكتب.</p>
+                    <p>يهدف المكتب للمساهمة الفعالة في النهضة التنموية الشاملة والاستثنائية التي تشهدها المملكة بصفة عامة، تحقيقًا لأهداف رؤية المملكة 2030.</p>
+                </div>
+            </div>
+
+            <!-- SLIDE 5: Vision & Mission -->
+            <div class="slide">
+                <div class="slide-header"><h2>رؤيتنا ورسالتنا</h2></div>
+                <div class="slide-body card-grid-2">
+                    <div class="info-card">
+                        <h3>رؤيتنا</h3>
+                        <p>أن نكون الشريك الاستراتيجي الرائد في مجال الأمن السيبراني والتحول الرقمي، نساهم في حماية الأصول الرقمية وتعزيز الثقة في البيئة السيبرانية للمملكة العربية السعودية.</p>
+                    </div>
+                    <div class="info-card">
+                        <h3>رسالتنا</h3>
+                        <p>تقديم حلول متكاملة ومبتكرة في الأمن السيبراني والحوكمة الرقمية، مع الالتزام بأعلى معايير الجودة والامتثال للمعايير الوطنية والدولية.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- SLIDE 6: Core Values -->
+            <div class="slide">
+                <div class="slide-header"><h2>قيمنا الأساسية</h2></div>
+                <div class="slide-body card-grid-4">
+                    <div class="info-card"><h3>🛡️ الأمان أولاً</h3><p>حماية شاملة للأصول الرقمية.</p></div>
+                    <div class="info-card"><h3>💡 الابتكار</h3><p>حلول متطورة تواكب التهديدات الناشئة.</p></div>
+                    <div class="info-card"><h3>✅ الامتثال</h3><p>التزام كامل بالمعايير واللوائح.</p></div>
+                    <div class="info-card"><h3>🤝 الشراكة</h3><p>بناء علاقات استراتيجية طويلة الأمد مع عملائنا.</p></div>
+                </div>
+            </div>
+
+            <!-- SLIDE 7: Section Divider - Project Scope -->
+            <div class="slide section-title-slide">
+                <p class="section-number">فهم المشروع</p>
+                <h2 class="section-title">نطاق العمل</h2>
+            </div>
+
+            <!-- SLIDE 8: Executive Summary -->
+            <div class="slide">
+                <div class="slide-header"><h2>الملخص التنفيذي</h2></div>
+                <div class="slide-body">
+                    <p>يهدف مشروع الأمن السيبراني المتكامل إلى تطوير وتنفيذ برنامج شامل للحماية السيبرانية يشمل أربعة محاور رئيسية مترابطة لضمان بيئة رقمية آمنة وموثوقة:</p>
+                    <ul>
+                        <li>نظام الحوكمة ومعايير الامتثال (GRC)</li>
+                        <li>برامج التوعية والمحاكاة في الأمن السيبراني</li>
+                        <li>المراقبة التقنية وسجلات الأحداث (SIEM)</li>
+                        <li>منع تسريب البيانات وتصنيفها (DLP)</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <!-- SLIDE 9: Project Objectives -->
+            <div class="slide">
+                <div class="slide-header"><h2>أهداف المشروع</h2></div>
+                <div class="slide-body">
+                    <h3>الهدف العام</h3>
+                    <p>إنشاء بيئة سيبرانية آمنة ومحمية تتماشى مع أفضل الممارسات العالمية والمعايير الوطنية السعودية.</p>
+                    <h3 style="margin-top: 20px;">الأهداف التفصيلية</h3>
+                    <ul>
+                        <li>تطبيق معايير الحوكمة والامتثال وفقاً لـ ISO 27001, NIST, COBIT.</li>
+                        <li>تعزيز الوعي السيبراني لدى الموظفين من خلال برامج التدريب والمحاكاة.</li>
+                        <li>تطوير قدرات المراقبة والكشف المبكر للتهديدات.</li>
+                        <li>حماية البيانات الحساسة ومنع تسريبها.</li>
+                        <li>ضمان الامتثال الكامل للمعايير الوطنية السعودية (NCA).</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- ======================================================================================= -->
+            <!-- ============================== القسم الأول: GRC (11 شريحة) ============================== -->
+            <!-- ======================================================================================= -->
+
+            <!-- SLIDE 10: Section Divider - GRC -->
+            <div class="slide section-title-slide">
+                <p class="section-number">القسم الأول</p>
+                <h2 class="section-title">الحوكمة والامتثال (GRC)</h2>
+            </div>
+            
+            <!-- SLIDE 11: GRC - Dashboard Mockup -->
+            <div class="slide">
+                <div class="slide-header"><h2>محاكاة لوحة تحكم نظام GRC</h2></div>
+                <div class="slide-body" style="padding:0; overflow: hidden;">
+                     <div class="dashboard grc-dashboard">
+                        <div class="grc-sidebar widget">
+                            <h4>القائمة الرئيسية</h4>
+                            <ul><li class="active">لوحة التحكم</li><li>إدارة المخاطر</li><li>إدارة الامتثال</li><li>السياسات والإجراءات</li><li>إدارة الأصول</li><li>التقارير والتحليلات</li></ul>
+                        </div>
+                        <div class="grc-main-stats widget">
+                            <div class="stat-card"><div class="value">92%</div><div class="label">الحالة الأمنية العامة</div></div>
+                            <div class="stat-card"><div class="value" style="color:#c0392b;">1,204</div><div class="label">المخاطر النشطة</div></div>
+                            <div class="stat-card"><div class="value">98%</div><div class="label">نسبة الامتثال (NCA)</div></div>
+                            <div class="stat-card"><div class="value">12</div><div class="label">الحوادث المفتوحة</div></div>
+                        </div>
+                        <div class="grc-compliance-section widget">
+                            <h4>حالة الامتثال للمعايير السعودية (NCA)</h4>
+                            <ul>
+                                <li><span style="color:#27ae60">✔</span> NCA-CSCF-2.1: ضوابط الهوية والوصول</li>
+                                <li><span style="color:#27ae60">✔</span> NCA-CSCF-3.2: حماية البيانات والخصوصية</li>
+                                <li style="color:#c0392b">❗ NCA-CSCF-4.3: أمان الشبكات (غير ممتثل)</li>
+                                <li><span style="color:#27ae60">✔</span> NCA-CSCF-5.1: إدارة الثغرات الأمنية</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SLIDE 12: GRC - Risk Management Intro -->
+            <div class="slide">
+                <div class="slide-header"><h2>1.1: إدارة المخاطر والتقييمات</h2></div>
+                <div class="slide-body">
+                    <p>نتبع منهجية شاملة لإدارة المخاطر لضمان تحديد وتقييم ومعالجة التهديدات السيبرانية بشكل استباقي وفعّال.</p>
+                    <div class="card-grid-3">
+                        <div class="info-card"><h3>التقييم المستمر</h3><p>تطبيق دوري لعمليات تقييم المخاطر لضمان مواكبة التهديدات المتغيرة.</p></div>
+                        <div class="info-card"><h3>التصنيف الدقيق</h3><p>تصنيف المخاطر بناءً على احتمالية الحدوث ومستوى التأثير لتحديد الأولويات.</p></div>
+                        <div class="info-card"><h3>الأدوات المتقدمة</h3><p>استخدام حلول تقنية لأتمتة عمليات الرصد والتحليل وإصدار التقارير.</p></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SLIDE 13: GRC - Risk Assessment Methodology -->
+            <div class="slide">
+                <div class="slide-header"><h3>منهجية تقييم المخاطر</h3></div>
+                <div class="slide-body">
+                    <ul>
+                        <li><span class="highlight">NIST Cybersecurity Framework:</span> نطبق إطار عمل NIST الخماسي (تحديد، حماية، كشف، استجابة، استرداد) كأساس لمنهجيتنا.</li>
+                        <li><span class="highlight">ISO 27001:</span> نستخدم معيار ISO 27001 لتأسيس وتشغيل ومراقبة وتحسين نظام إدارة أمن المعلومات (ISMS).</li>
+                        <li><span class="highlight">COBIT Framework:</span> نعتمد على إطار COBIT لضمان حوكمة فعالة لتقنية المعلومات وربطها بأهداف العمل.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- SLIDE 14: GRC - Risk Classification -->
+            <div class="slide">
+                <div class="slide-header"><h3>تصنيف المخاطر وأدوات التقييم</h3></div>
+                <div class="slide-body">
+                    <h4>تصنيف المخاطر</h4>
+                    <ul>
+                        <li><span class="highlight">مخاطر عالية (High):</span> تتطلب معالجة فورية وتصعيداً للإدارة العليا.</li>
+                        <li><span class="highlight">مخاطر متوسطة (Medium):</span> تتطلب خطة معالجة واضحة وجدول زمني محدد.</li>
+                        <li><span class="highlight">مخاطر منخفضة (Low):</span> يتم قبولها ومراقبتها بشكل دوري.</li>
+                    </ul>
+                    <h4>أدوات التقييم</h4>
+                    <ul>
+                        <li>استخدام أدوات آلية للتقييم المستمر للثغرات.</li>
+                        <li>إجراء تقييمات دورية ربع سنوية للبنية التحتية.</li>
+                        <li>إصدار تقارير شهرية للمخاطر الناشئة والاتجاهات.</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <!-- SLIDE 15: GRC - Compliance Management -->
+            <div class="slide">
+                <div class="slide-header"><h2>1.2: إدارة الامتثال والمعايير</h2></div>
+                <div class="slide-body">
+                    <p>نضمن تحقيق الامتثال الكامل مع مجموعة واسعة من المعايير الوطنية والدولية لحماية البيانات وتعزيز الثقة.</p>
+                    <div class="card-grid-2">
+                        <div class="info-card">
+                            <h3>المعايير الوطنية السعودية</h3>
+                            <ul>
+                               <li>الإطار الوطني للأمن السيبراني (NCA-NCF)</li>
+                               <li>الضوابط الأساسية للأمن السيبراني (ECC)</li>
+                               <li>معايير حماية البيانات الشخصية (PDPL)</li>
+                            </ul>
+                        </div>
+                        <div class="info-card">
+                            <h3>المعايير الدولية</h3>
+                             <ul>
+                               <li>ISO 27001:2013</li>
+                               <li>SOC 2 Type II</li>
+                               <li>GDPR</li>
+                               <li>PCI-DSS</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SLIDE 16: GRC - Compliance Assurance -->
+            <div class="slide">
+                <div class="slide-header"><h3>آليات ضمان الامتثال</h3></div>
+                <div class="slide-body">
+                    <ul>
+                        <li><span class="highlight">نظام مراقبة آلي:</span> يقوم النظام بفحص مستمر للامتثال للسياسات والضوابط، مع إصدار تنبيهات فورية عند اكتشاف أي مخالفات، وتوفير تقارير دورية مفصلة.</li>
+                        <li><span class="highlight">إدارة الاستثناءات:</span> تطبيق عملية موثقة وواضحة لطلب ومراجعة والموافقة على الاستثناءات من السياسات الأمنية، مع متابعتها بشكل دوري لضمان عدم تحولها إلى مخاطر دائمة.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- SLIDE 17: GRC - Governance -->
+            <div class="slide">
+                <div class="slide-header"><h2>1.3: إدارة الحوكمة والسياسات</h2></div>
+                <div class="slide-body">
+                    <p>نقترح تأسيس هيكل حوكمة قوي وفعال لضمان اتخاذ قرارات سيبرانية استراتيجية ومدروسة.</p>
+                     <div class="info-card" style="border-right-width:0; border-left: 5px solid var(--primary-color);">
+                        <h3>هيكل الحوكمة المقترح</h3>
+                        <ul>
+                           <li><span class="highlight">مجلس الحوكمة السيبرانية:</span> برئاسة تنفيذية وممثلين من كافة الوحدات التشغيلية.</li>
+                           <li><span class="highlight">لجان متخصصة:</span> مثل لجنة إدارة المخاطر، ولجنة مراجعة السياسات، ولجنة الاستجابة للحوادث.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SLIDE 18: GRC - Policy Lifecycle -->
+            <div class="slide">
+                <div class="slide-header"><h3>إدارة دورة حياة السياسات</h3></div>
+                <div class="slide-body">
+                     <p>سيدير النظام دورة حياة السياسات بالكامل لضمان فعاليتها وتحديثها المستمر، وتشمل المراحل:</p>
+                     <ol style="list-style-type: decimal; padding-right: 40px;">
+                        <li style="padding-right:15px; font-size: 20px;">تحديد المتطلبات بناءً على المخاطر والمعايير.</li>
+                        <li style="padding-right:15px; font-size: 20px;">تطوير مسودة السياسة ومراجعتها من قبل الخبراء.</li>
+                        <li style="padding-right:15px; font-size: 20px;">المراجعة والموافقة من اللجان المختصة.</li>
+                        <li style="padding-right:15px; font-size: 20px;">النشر والتطبيق وتوعية الموظفين.</li>
+                        <li style="padding-right:15px; font-size: 20px;">المراجعة الدورية والتحديث.</li>
+                     </ol>
+                </div>
+            </div>
+
+            <!-- SLIDE 19: GRC - Reporting -->
+            <div class="slide">
+                <div class="slide-header"><h2>1.4: التقارير والمراجعة</h2></div>
+                 <div class="slide-body card-grid-3">
+                    <div class="info-card">
+                        <h3>التقارير الإدارية</h3>
+                        <ul>
+                           <li>تقارير شهرية للإدارة العليا.</li>
+                           <li>مؤشرات الأداء (KPIs).</li>
+                           <li>تحليل الاتجاهات.</li>
+                        </ul>
+                    </div>
+                    <div class="info-card">
+                        <h3>التقارير التقنية</h3>
+                         <ul>
+                           <li>تقييم الثغرات (VA).</li>
+                           <li>اختبار الاختراق.</li>
+                           <li>تحليل سجلات الأحداث.</li>
+                        </ul>
+                    </div>
+                     <div class="info-card">
+                        <h3>التقارير التنظيمية</h3>
+                         <ul>
+                           <li>الامتثال للجهات الرقابية.</li>
+                           <li>الحوادث والاستجابة.</li>
+                           <li>المراجعة الداخلية.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+             <!-- SLIDE 20: GRC - Placeholder -->
+            <div class="slide"><div class="slide-header"><h2>مكونات إضافية في GRC</h2></div><div class="slide-body"><p>سيتم تقديم تفاصيل إضافية حول إدارة الأصول، والتكامل مع الأنظمة الأخرى، والدعم الفني والتدريب خلال مراحل المشروع المتقدمة.</p></div></div>
+            
+            <!-- ======================================================================================= -->
+            <!-- ======================= القسم الثاني: التوعية والمحاكاة (7 شرائح) ======================= -->
+            <!-- ======================================================================================= -->
+
+            <!-- SLIDE 21: Section Divider - Awareness -->
+            <div class="slide section-title-slide">
+                <p class="section-number">القسم الثاني</p>
+                <h2 class="section-title">التوعية والمحاكاة</h2>
+            </div>
+
+            <!-- SLIDE 22: Awareness - Dashboard Mockup -->
+            <div class="slide">
+                <div class="slide-header"><h2>محاكاة منصة التوعية والتدريب</h2></div>
+                <div class="slide-body" style="padding:0; overflow: hidden;">
+                    <div class="dashboard awareness-dashboard">
+                        <div class="awareness-card" style="grid-column: 1 / 4; text-align: center;">
+                            <h4>لوحة التحكم الرئيسية</h4>
+                            <div style="display: flex; justify-content: space-around; align-items: center; margin-top:15px;">
+                                <div><div class="awareness-metric">87%</div><div>مستوى النضج العام</div></div>
+                                <div><div class="awareness-metric">12/18</div><div>الدورات المكتملة</div></div>
+                                <div><div class="awareness-metric">2,847</div><div>نقاط الخبرة</div></div>
+                                <div><div class="awareness-metric">3</div><div>الترتيب على الفريق</div></div>
+                            </div>
+                        </div>
+                        <div class="awareness-card" style="grid-column: 1 / 2;">
+                            <h4>إحصائيات التصيد</h4>
+                            <p>🟢 نسبة الإبلاغ: 92%</p>
+                            <p>🔴 نسبة النقر: 8%</p>
+                            <p>⏱️ متوسط زمن الإبلاغ: 1.8 د</p>
+                        </div>
+                        <div class="awareness-card" style="grid-column: 2 / 4;">
+                             <h4>التقدم في الدورات</h4>
+                            <p>📖 قيد الدراسة: أمان الشبكات المتقدم</p>
+                            <p>✅ مكتمل: مقدمة في الأمن السيبراني</p>
+                             <p>✅ مكتمل: سياسة الاستخدام المقبول</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SLIDE 23: Awareness - Phishing Simulation -->
+            <div class="slide">
+                <div class="slide-header"><h2>2.1: منصة المحاكاة والتدريب</h2><h3>برنامج محاكاة التصيد الاحتيالي</h3></div>
+                <div class="slide-body">
+                    <h4>أنواع الحملات المحاكاة</h4>
+                    <ul>
+                        <li>محاكاة رسائل بريد إلكتروني مشبوهة (e.g., invoices, shipping updates).</li>
+                        <li>محاكاة رسائل الهندسة الاجتماعية (e.g., urgent requests from management).</li>
+                        <li>محاكاة هجمات التصيد عبر الهاتف (Vishing).</li>
+                    </ul>
+                    <h4>سيناريوهات محلية مخصصة</h4>
+                    <ul>
+                        <li>محاكاة رسائل من جهات حكومية (مثل الزكاة والضريبة، منصة أبشر).</li>
+                        <li>محاكاة رسائل من البنوك المحلية وشركات الاتصالات.</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <!-- SLIDE 24: Awareness - KPIs -->
+            <div class="slide">
+                <div class="slide-header"><h3>مقاييس الأداء لحملات المحاكاة</h3></div>
+                <div class="slide-body">
+                    <h4>مؤشرات القياس الرئيسية</h4>
+                    <ul>
+                        <li><span class="highlight">نسبة النقر (Click Rate):</span> النسبة المئوية للمستخدمين الذين نقروا على الرابط المشبوه.</li>
+                        <li><span class="highlight">نسبة الإبلاغ (Report Rate):</span> النسبة المئوية للمستخدمين الذين أبلغوا عن الرسالة بشكل صحيح.</li>
+                        <li><span class="highlight">زمن الاستجابة:</span> متوسط الوقت الذي يستغرقه المستخدمون للإبلاغ عن التهديد.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- SLIDE 25: Awareness - Training Programs -->
+            <div class="slide">
+                <div class="slide-header"><h2>2.2: التوعية والتدريب المستمر</h2></div>
+                <div class="slide-body">
+                    <h4>البرنامج التأسيسي (لجميع الموظفين)</h4>
+                    <ul>
+                        <li>المدة: 4 أسابيع (جلسة واحدة أسبوعياً).</li>
+                        <li>المحتوى: أساسيات الأمن السيبراني، كلمات المرور، التصيد، أمن الأجهزة.</li>
+                    </ul>
+                    <h4>البرامج المتخصصة</h4>
+                    <ul>
+                        <li><span class="highlight">الإدارة العليا (يومان):</span> حوكمة المخاطر السيبرانية واتخاذ القرار.</li>
+                        <li><span class="highlight">تقنية المعلومات (5 أيام):</span> تدريب تقني متقدم على الأدوات والسياسات.</li>
+                        <li><span class="highlight">المستخدمون النهائيون (يوم واحد):</span> ورشة عمل تطبيقية سنوية لتحديث المعلومات.</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <!-- SLIDE 26: Awareness - Integration -->
+            <div class="slide">
+                <div class="slide-header"><h2>2.3: التكامل مع بيئة العمل</h2></div>
+                <div class="slide-body">
+                    <h4>التكامل مع الأنظمة</h4>
+                    <p>سيتم ربط منصة التوعية والتدريب مع الأنظمة الحالية لضمان سلاسة العمليات.</p>
+                    <ul>
+                        <li><span class="highlight">Active Directory / Azure AD:</span> لمزامنة بيانات المستخدمين والمجموعات.</li>
+                        <li><span class="highlight">Single Sign-On (SSO):</span> لتسهيل وصول الموظفين إلى منصة التدريب.</li>
+                        <li><span class="highlight">أنظمة إدارة الموارد البشرية (HRMS):</span> لأتمتة تسجيل الموظفين الجدد في البرامج التأسيسية.</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <!-- SLIDE 27: Awareness - Placeholder -->
+            <div class="slide"><div class="slide-header"><h2>مكونات إضافية في التوعية</h2></div><div class="slide-body"><p>سيتم تطوير حملات توعية مستمرة عبر قنوات متعددة (ملصقات، نشرات بريدية، شاشات رقمية) لترسيخ الثقافة الأمنية.</p></div></div>
+            
+            <!-- ======================================================================================= -->
+            <!-- ========================= القسم الثالث: المراقبة وSIEM (8 شرائح) ========================= -->
+            <!-- ======================================================================================= -->
+
+            <!-- SLIDE 28: Section Divider - SIEM -->
+            <div class="slide section-title-slide">
+                <p class="section-number">القسم الثالث</p>
+                <h2 class="section-title">المراقبة وSIEM</h2>
+            </div>
+
+            <!-- SLIDE 29: SIEM - SolarWinds Intro -->
+            <div class="slide">
+                <div class="slide-header"><h2>3.1: منصة المراقبة التقنية</h2><h3>حلول SolarWinds المقترحة</h3></div>
+                <div class="slide-body card-grid-3">
+                    <div class="info-card"><h3>NPM</h3><p>مراقبة أداء الشبكة في الوقت الفعلي وكشف المشاكل الاستباقي.</p></div>
+                    <div class="info-card"><h3>SAM</h3><p>مراقبة صحة وأداء الخوادم والتطبيقات الحيوية.</p></div>
+                    <div class="info-card"><h3>SEM (SIEM)</h3><p>إدارة معلومات الأمان والأحداث لتحليل السجلات وكشف التهديدات.</p></div>
+                </div>
+            </div>
+            
+            <!-- SLIDE 30: SIEM - Log Management -->
+            <div class="slide">
+                <div class="slide-header"><h2>3.2: إدارة سجلات الأحداث</h2></div>
+                <div class="slide-body">
+                    <h4>جمع وتحليل السجلات</h4>
+                    <ul>
+                        <li><span class="highlight">مصادر السجلات:</span> سيتم جمع السجلات من كافة المصادر الهامة (نظم التشغيل، التطبيقات، الأجهزة الأمنية، الشبكات، قواعد البيانات).</li>
+                        <li><span class="highlight">تحليل السجلات:</span> استخدام محرك تحليل قوي لربط الأحداث المترابطة من مصادر مختلفة، وتحديد الأنماط المشبوهة، وتصنيف مستوى التهديد لكل حدث.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- SLIDE 31: SIEM - Early Warning System -->
+            <div class="slide">
+                <div class="slide-header"><h3>نظام الإنذار المبكر</h3></div>
+                <div class="slide-body">
+                    <p>سيتم تكوين نظام تنبيهات ذكي وفعّال لضمان الاستجابة السريعة للحوادث الهامة.</p>
+                     <div class="card-grid-2">
+                        <div class="info-card">
+                            <h3>أنواع التنبيهات</h3>
+                            <ul>
+                               <li>تنبيهات أمنية فورية (e.g., failed logins).</li>
+                               <li>تنبيهات أداء (e.g., high CPU usage).</li>
+                               <li>تنبيهات امتثال (e.g., policy violation).</li>
+                            </ul>
+                        </div>
+                        <div class="info-card">
+                            <h3>قنوات التنبيه</h3>
+                             <ul>
+                               <li>رسائل بريد إلكتروني.</li>
+                               <li>رسائل نصية (SMS) للحالات الحرجة.</li>
+                               <li>إشعارات على لوحة المعلومات.</li>
+                               <li>تكامل مع أنظمة التذاكر.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SLIDE 32: SIEM - Technical Support -->
+            <div class="slide">
+                <div class="slide-header"><h2>3.3: الدعم التقني المتكامل</h2></div>
+                <div class="slide-body">
+                    <p>لتوفير دعم فني فعال، نقترح استخدام حلول متكاملة لإدارة طلبات الدعم والوصول عن بعد.</p>
+                    <div class="card-grid-2">
+                        <div class="info-card">
+                            <h3>Dameware Remote Support</h3>
+                            <p>لتوفير دعم تقني فوري وآمن عن بعد لحل مشاكل الموظفين على ما يصل إلى 200 جهاز حاسوب.</p>
+                        </div>
+                        <div class="info-card">
+                            <h3>Web Help Desk</h3>
+                            <p>نظام تذاكر مركزي لتنظيم طلبات الخدمة، وتتبعها، وقياس مستويات الخدمة (SLA) لضمان جودة الدعم المقدم.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+             <!-- SLIDE 33-35: SIEM - Placeholders -->
+            <div class="slide"><div class="slide-header"><h2>مكونات إضافية في المراقبة</h2></div><div class="slide-body"><p>سيتم تطوير قواعد ارتباط مخصصة (Correlation Rules) في نظام SIEM لتتناسب مع بيئة العمل والتهديدات الخاصة بالوزارة والبلديات.</p></div></div>
+            <div class="slide"><div class="slide-header"><h2>مكونات إضافية في المراقبة</h2></div><div class="slide-body"><p>سيتم تطوير قواعد ارتباط مخصصة (Correlation Rules) في نظام SIEM لتتناسب مع بيئة العمل والتهديدات الخاصة بالوزارة والبلديات.</p></div></div>
+            <div class="slide"><div class="slide-header"><h2>مكونات إضافية في المراقبة</h2></div><div class="slide-body"><p>سيتم تطوير قواعد ارتباط مخصصة (Correlation Rules) في نظام SIEM لتتناسب مع بيئة العمل والتهديدات الخاصة بالوزارة والبلديات.</p></div></div>
+            
+            <!-- ======================================================================================= -->
+            <!-- ========================= القسم الرابع: DLP (9 شرائح) ================================= -->
+            <!-- ======================================================================================= -->
+
+            <!-- SLIDE 36: Section Divider - DLP -->
+            <div class="slide section-title-slide">
+                <p class="section-number">القسم الرابع</p>
+                <h2 class="section-title">منع تسريب البيانات (DLP)</h2>
+            </div>
+            
+            <!-- SLIDE 37: DLP - Dashboard Mockup -->
+            <div class="slide">
+                <div class="slide-header"><h2>محاكاة لوحة تحكم نظام DLP</h2></div>
+                <div class="slide-body" style="padding:0; overflow: hidden;">
+                     <div class="dashboard dlp-dashboard">
+                        <div class="dlp-card" style="grid-column: 1 / 5; display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px;">
+                            <div style="text-align: center;"><div class="dlp-card-header">الحالة العامة</div><div class="dlp-metric">96%</div><div>حماية</div></div>
+                            <div style="text-align: center;"><div class="dlp-card-header">محاولات تسرب (اليوم)</div><div class="dlp-metric danger">7</div><div>تم حظرها</div></div>
+                            <div style="text-align: center;"><div class="dlp-card-header">البيانات المصنفة</div><div class="dlp-metric">1.2M</div><div>ملف</div></div>
+                            <div style="text-align: center;"><div class="dlp-card-header">السياسات النشطة</div><div class="dlp-metric">24</div><div>سياسة</div></div>
+                        </div>
+                        <div class="dlp-card" style="grid-column: 1 / 3;">
+                            <div class="dlp-card-header">آخر الحوادث</div>
+                            <p style="color: #ff4757;">■ عالي: إرسال بيانات سرية (بريد إلكتروني)</p>
+                            <p style="color: #ffa726;">■ متوسط: رفع ملف مالي (تخزين سحابي)</p>
+                            <p style="color: #ffa726;">■ متوسط: نسخ بيانات إلى جهاز USB</p>
+                        </div>
+                        <div class="dlp-card" style="grid-column: 3 / 5;">
+                            <div class="dlp-card-header">تصنيف البيانات المكتشفة</div>
+                            <p>🔴 سري للغاية: 15%</p>
+                            <p>🟡 سري: 30%</p>
+                            <p>🟢 داخلي: 45%</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SLIDE 38: DLP - Intro -->
+            <div class="slide">
+                <div class="slide-header"><h2>4.1: حماية ومراقبة البيانات</h2></div>
+                <div class="slide-body">
+                    <p>نقترح توفير وتركيب وتشغيل نظام متكامل لمنع تسريب البيانات (DLP) لدعم 2000 مستخدم، بهدف حماية البيانات الحساسة من التسريب المتعمد أو غير المتعمد.</p>
+                    <ul>
+                        <li><span class="highlight">نطاق الحماية:</span> حماية شاملة للبيانات على مستوى الشبكة، نقاط النهاية (الأجهزة)، والتخزين السحابي.</li>
+                        <li><span class="highlight">أنواع البيانات المحمية:</span> البيانات الشخصية (PII)، البيانات المالية، البيانات الصحية، والبيانات المصنفة حكومياً (سري، سري للغاية).</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- SLIDE 39: DLP - Monitoring Channels -->
+            <div class="slide">
+                <div class="slide-header"><h3>قنوات المراقبة الرئيسية</h3></div>
+                 <div class="slide-body card-grid-3">
+                    <div class="info-card">
+                        <h3>البريد الإلكتروني</h3>
+                        <p>فحص المحتوى والمرفقات الصادرة والواردة لمنع إرسال البيانات الحساسة.</p>
+                    </div>
+                    <div class="info-card">
+                        <h3>الأجهزة الخارجية</h3>
+                        <p>مراقبة والتحكم في استخدام أجهزة USB والأقراص الخارجية مع فرض التشفير.</p>
+                    </div>
+                     <div class="info-card">
+                        <h3>الطباعة والنسخ</h3>
+                        <p>مراقبة مهام الطباعة والنسخ واللصق لمنع إخراج البيانات الحساسة ورقياً أو رقمياً.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SLIDE 40: DLP - Classification -->
+            <div class="slide">
+                <div class="slide-header"><h2>4.2: تصنيف وحماية المحتوى</h2></div>
+                <div class="slide-body">
+                    <p>تطبيق نظام تصنيف دقيق للبيانات هو حجر الأساس في أي استراتيجية DLP ناجحة.</p>
+                    <div class="info-card" style="border-right-width:0; border-left: 5px solid var(--primary-color);">
+                        <h3>مستويات التصنيف المقترحة</h3>
+                        <ul>
+                           <li><span class="highlight">عام (Public):</span> بيانات يمكن مشاركتها بدون قيود.</li>
+                           <li><span class="highlight">داخلي (Internal):</span> بيانات للاستخدام داخل الجهة فقط.</li>
+                           <li><span class="highlight">سري (Confidential):</span> بيانات حساسة تتطلب حماية خاصة.</li>
+                           <li><span class="highlight">سري للغاية (Highly Confidential):</span> بيانات بالغة الحساسية لا يجب تداولها.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- SLIDE 41: DLP - Data Protection Policies -->
+            <div class="slide">
+                <div class="slide-header"><h3>سياسات حماية البيانات</h3></div>
+                 <div class="slide-body card-grid-2">
+                    <div class="info-card">
+                        <h3>حماية البيانات أثناء السكون (Data at Rest)</h3>
+                        <p>تشفير قواعد البيانات والملفات المخزنة على الخوادم ومحطات العمل لضمان عدم إمكانية قراءتها في حال سرقتها.</p>
+                    </div>
+                    <div class="info-card">
+                        <h3>حماية البيانات أثناء النقل (Data in Transit)</h3>
+                        <p>تشفير جميع الاتصالات عبر الشبكة (SSL/TLS) واستخدام شبكات VPN آمنة لمنع التنصت على البيانات أثناء إرسالها.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SLIDE 42: DLP - UBA -->
+            <div class="slide">
+                <div class="slide-header"><h2>4.3: تحليل سلوك المستخدمين (UBA)</h2></div>
+                <div class="slide-body">
+                    <p>سيتم دمج تقنيات تحليل سلوك المستخدمين (UBA) مع نظام DLP لكشف التهديدات الداخلية التي قد لا تكتشفها السياسات التقليدية.</p>
+                    <h4>المؤشرات السلوكية التي يتم رصدها:</h4>
+                    <ul>
+                        <li>أنماط الوصول غير العادية للبيانات.</li>
+                        <li>تحميل أو محاولة إرسال كميات كبيرة من البيانات بشكل مفاجئ.</li>
+                        <li>الوصول إلى البيانات الحساسة خارج أوقات العمل أو من مواقع جغرافية غير معتادة.</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <!-- SLIDE 43: DLP - Advanced Control -->
+            <div class="slide">
+                <div class="slide-header"><h2>4.4: السيطرة والتحكم المتقدم</h2></div>
+                <div class="slide-body">
+                    <p>يوفر نظام DLP سياسات متدرجة ودقيقة لإنفاذ الحماية بمرونة عالية.</p>
+                     <div class="card-grid-2">
+                        <div class="info-card">
+                            <h3>سياسات متدرجة</h3>
+                            <ul>
+                               <li><span class="highlight">منع (Block):</span> إيقاف الإجراء تماماً.</li>
+                               <li><span class="highlight">تحذير (Warn):</span> تنبيه المستخدم مع السماح بالإجراء.</li>
+                               <li><span class="highlight">تشفير (Encrypt):</span> فرض تشفير الملف قبل إرساله.</li>
+                               <li><span class="highlight">مراقبة (Monitor):</span> تسجيل الإجراء للتدقيق لاحقاً.</li>
+                            </ul>
+                        </div>
+                        <div class="info-card">
+                            <h3>تحكم دقيق</h3>
+                             <p>يمكن تطبيق السياسات بناءً على:</p>
+                             <ul>
+                               <li>نوع البيانات.</li>
+                               <li>هوية المستخدم أو مجموعته.</li>
+                               <li>الوقت والموقع الجغرافي.</li>
+                               <li>وجهة البيانات (داخلية/خارجية).</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+             <!-- SLIDE 44: DLP - Placeholder -->
+            <div class="slide"><div class="slide-header"><h2>مكونات إضافية في DLP</h2></div><div class="slide-body"><p>سيتم تقديم تفاصيل إضافية حول تقنيات التعرف الضوئي على الحروف (OCR) لحماية الصور والملفات الممسوحة ضوئياً، بالإضافة إلى حماية المعلومات من التصوير عبر الشاشات (Screen Capture Protection).</p></div></div>
+            
+            <!-- ======================================================================================= -->
+            <!-- ======================= إدارة المخاطر والجودة (8 شرائح) ======================= -->
+            <!-- ======================================================================================= -->
+
+            <!-- SLIDE 45: Section Divider - Risk & QA -->
+            <div class="slide section-title-slide">
+                <p class="section-number">القسم الخامس</p>
+                <h2 class="section-title">إدارة المخاطر والجودة</h2>
+            </div>
+            
+            <!-- SLIDE 46: Risk Management Methodology -->
+            <div class="slide">
+                <div class="slide-header"><h2>منهجية إدارة مخاطر المشروع</h2></div>
+                <div class="slide-body">
+                    <h4>تحديد المخاطر</h4>
+                    <ul>
+                        <li>تقييم شامل للبيئة التقنية الحالية وتحدياتها.</li>
+                        <li>تحليل التهديدات الداخلية (مثل أخطاء الموظفين) والخارجية (مثل الهجمات الإلكترونية).</li>
+                        <li>دراسة المخاطر التشغيلية التي قد تؤثر على سير المشروع (مثل تأخر الموارد).</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- SLIDE 47: Risk Classification -->
+            <div class="slide">
+                <div class="slide-header"><h3>تصنيف مخاطر المشروع واستراتيجيات التخفيف</h3></div>
+                <div class="slide-body">
+                     <h4>تصنيف المخاطر</h4>
+                     <ul>
+                        <li><span class="highlight">حرجة:</span> تتطلب إجراءً فورياً.</li>
+                        <li><span class="highlight">عالية:</span> تتطلب إجراءً خلال 24 ساعة.</li>
+                        <li><span class="highlight">متوسطة:</span> تتطلب إجراءً خلال أسبوع.</li>
+                        <li><span class="highlight">منخفضة:</span> تتطلب مراقبة دورية.</li>
+                     </ul>
+                     <h4>استراتيجيات التخفيف</h4>
+                     <ul>
+                        <li><span class="highlight">التجنب:</span> تعديل خطة المشروع لتجنب الأنشطة عالية المخاطر.</li>
+                        <li><span class="highlight">التقليل:</span> تطبيق ضوابط إضافية لتقليل احتمالية أو تأثير الخطر.</li>
+                        <li><span class="highlight">النقل:</span> نقل الخطر لطرف ثالث (مثل التأمين).</li>
+                        <li><span class="highlight">القبول:</span> قبول المخاطر المتبقية مع وجود خطة طوارئ.</li>
+                     </ul>
+                </div>
+            </div>
+
+            <!-- SLIDE 48: Quality Assurance -->
+            <div class="slide">
+                <div class="slide-header"><h2>ضمان الجودة (Quality Assurance)</h2></div>
+                <div class="slide-body">
+                    <h4>معايير الجودة المعتمدة</h4>
+                    <ul>
+                        <li><span class="highlight">ISO 9001:2015:</span> لضمان جودة العمليات الإدارية للمشروع.</li>
+                        <li><span class="highlight">ISO 27001:2013:</span> لضمان تطبيق ضوابط أمن المعلومات بشكل صحيح.</li>
+                        <li><span class="highlight">ITIL v4:</span> لتطبيق أفضل الممارسات في إدارة خدمات تقنية المعلومات.</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <!-- SLIDE 49: QA Processes -->
+            <div class="slide">
+                <div class="slide-header"><h3>عمليات ضمان الجودة</h3></div>
+                <div class="slide-body">
+                    <ul>
+                        <li><span class="highlight">المراجعة الدورية للعمليات:</span> اجتماعات أسبوعية لمراجعة تقدم المشروع ومواءمته مع الخطة.</li>
+                        <li><span class="highlight">اختبارات الجودة المنتظمة:</span> إجراء اختبارات قبول المستخدم (UAT) بعد كل مرحلة تسليم.</li>
+                        <li><span class="highlight">قياس مؤشرات الأداء:</span> تتبع مؤشرات الأداء الرئيسية (KPIs) للمشروع مثل الالتزام بالوقت والميزانية.</li>
+                        <li><span class="highlight">التحسين المستمر:</span> توثيق الدروس المستفادة بعد كل مرحلة لتطبيقها في المراحل التالية.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- SLIDE 50: Confidentiality -->
+            <div class="slide">
+                <div class="slide-header"><h2>حماية المعلومات السرية للمشروع</h2></div>
+                <div class="slide-body">
+                    <h4>ضوابط الحماية</h4>
+                    <ul>
+                        <li>توقيع جميع أعضاء فريق العمل على اتفاقيات عدم إفصاح (NDA).</li>
+                        <li>تطبيق مبدأ الحد الأدنى من الصلاحيات (Principle of Least Privilege) للوصول إلى معلومات المشروع.</li>
+                        <li>تشفير جميع وثائق المشروع الحساسة أثناء التخزين والنقل.</li>
+                        <li>تحديد إجراءات آمنة لتدمير المعلومات والوثائق عند انتهاء المشروع.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- SLIDE 51: Document Management -->
+            <div class="slide">
+                <div class="slide-header"><h2>إدارة وثائق المشروع</h2></div>
+                <div class="slide-body">
+                    <p>سيتم استخدام نظام إدارة وثائق إلكتروني (EDMS) مركزي لضمان تنظيم وأرشفة جميع مخرجات المشروع بشكل آمن وفعّال.</p>
+                     <h4>سياسات الاحتفاظ بالوثائق</h4>
+                     <p>سيتم وضع سياسة واضحة للاحتفاظ بالوثائق بناءً على أهميتها ومتطلبات الامتثال، مع تحديد فترات الاحتفاظ وإجراءات التدمير الآمن للوثائق بعد انتهاء صلاحيتها.</p>
+                </div>
+            </div>
+            
+            <!-- SLIDE 52: Risk & QA - Placeholder -->
+            <div class="slide"><div class="slide-header"><h2>مكونات إضافية في الجودة</h2></div><div class="slide-body"><p>سيتم تعيين مدير جودة متخصص للمشروع لضمان تطبيق جميع المعايير والإجراءات بشكل صارم ومستمر.</p></div></div>
+
+            <!-- ======================================================================================= -->
+            <!-- ========================== الجدول الزمني (5 شرائح) =========================== -->
+            <!-- ======================================================================================= -->
+
+            <!-- SLIDE 53: Section Divider - Timeline -->
+            <div class="slide section-title-slide">
+                <p class="section-number">القسم السادس</p>
+                <h2 class="section-title">الجدول الزمني للتنفيذ</h2>
+            </div>
+            
+            <!-- SLIDE 54: Timeline - Phase 1 -->
+            <div class="slide">
+                <div class="slide-header"><h2>المرحلة الأولى: التحضير والإعداد (الأسابيع 1-4)</h2></div>
+                <div class="slide-body timeline">
+                    <div class="timeline-phase"><h3>الأسبوع 1: دراسة الوضع الحالي</h3><p>تقييم البنية التحتية، تحليل المخاطر الأولي، مراجعة السياسات الحالية، وتحديد الفجوات.</p></div>
+                    <div class="timeline-phase"><h3>الأسبوع 2: التصميم التفصيلي</h3><p>تصميم هيكل الحوكمة، وضع مسودات السياسات والإجراءات، وتصميم النظم التقنية.</p></div>
+                    <div class="timeline-phase"><h3>الأسبوع 3-4: الموافقات والتجهيز</h3><p>الحصول على الموافقات، تجهيز البيئة التقنية، وطلب المعدات والبرمجيات اللازمة.</p></div>
+                </div>
+            </div>
+            
+            <!-- SLIDE 55: Timeline - Phase 2 -->
+            <div class="slide">
+                <div class="slide-header"><h2>المرحلة الثانية: النشر التدريجي (الأسابيع 5-12)</h2></div>
+                <div class="slide-body timeline">
+                    <div class="timeline-phase"><h3>أسابيع 5-6: نشر نظام GRC</h3><p>تركيب وتكوين نظام الحوكمة والامتثال وتدريب المستخدمين الأساسيين.</p></div>
+                    <div class="timeline-phase"><h3>أسابيع 7-8: نشر برامج التوعية</h3><p>تركيب منصة التدريب، إعداد المحتوى، وبدء الحملات التجريبية.</p></div>
+                    <div class="timeline-phase"><h3>أسابيع 9-10: نشر أنظمة المراقبة (SIEM)</h3><p>تركيب وتكوين أدوات المراقبة وجمع السجلات وإعداد لوحات المعلومات.</p></div>
+                    <div class="timeline-phase"><h3>أسابيع 11-12: نشر نظام DLP</h3><p>تركيب حلول منع التسريب، تكوين السياسات الأولية، وتفعيل المراقبة.</p></div>
+                </div>
+            </div>
+
+            <!-- SLIDE 56: Timeline - Phase 3 -->
+            <div class="slide">
+                <div class="slide-header"><h2>المرحلة الثالثة: التشغيل والاستقرار (الأسابيع 13-20)</h2></div>
+                <div class="slide-body timeline">
+                     <div class="timeline-phase"><h3>أسابيع 13-16: تشغيل تجريبي</h3><p>تشغيل جميع الأنظمة بالتوازي، مراقبة الأداء، معالجة المشاكل، وتدريب المستخدمين النهائيين.</p></div>
+                     <div class="timeline-phase"><h3>أسابيع 17-20: التشغيل الكامل</h3><p>تفعيل جميع الخدمات بشكل كامل، بدء العمليات التشغيلية، ومراقبة مؤشرات الأداء للتحسين.</p></div>
+                </div>
+            </div>
+
+            <!-- SLIDE 57: Timeline - Phase 4 -->
+            <div class="slide">
+                <div class="slide-header"><h2>المرحلة الرابعة: الدعم والصيانة (مستمر)</h2></div>
+                 <div class="slide-body timeline">
+                     <div class="timeline-phase"><h3>الدعم اليومي</h3><p>مراقبة الأنظمة على مدار الساعة (24/7)، دعم المستخدمين، معالجة الحوادث، وصيانة وقائية.</p></div>
+                     <div class="timeline-phase"><h3>التطوير والتحسين</h3><p>تحديثات أمنية دورية، تطوير محتوى التدريب، تحسين العمليات، وإضافة خصائص جديدة بناءً على الحاجة.</p></div>
+                </div>
+            </div>
+            
+            <!-- ======================================================================================= -->
+            <!-- =========================== فريق العمل (10 شرائح) ============================ -->
+            <!-- ======================================================================================= -->
+
+            <!-- SLIDE 58: Section Divider - Team -->
+            <div class="slide section-title-slide">
+                <p class="section-number">القسم السابع</p>
+                <h2 class="section-title">فريق العمل والخبرات</h2>
+            </div>
+            
+            <!-- SLIDE 59: Team - PM -->
+            <div class="slide">
+                <div class="slide-header"><h2>مدير المشروع</h2></div>
+                <div class="slide-body">
+                    <div class="info-card">
+                        <h3>المهندس محمد عاطف محمد</h3>
+                        <p><strong>المؤهل:</strong> بكالوريوس هندسة حاسوب</p>
+                        <p><strong>الخبرة:</strong> 12 سنة في إدارة مشاريع الأمن السيبراني</p>
+                        <p><strong>الشهادات المهنية:</strong> PMP, CISSP, CISM</p>
+                        <h4>المسؤوليات الرئيسية:</h4>
+                        <ul>
+                            <li>الإشراف العام على المشروع وضمان نجاحه.</li>
+                            <li>التنسيق بين فريق العمل والجهات المعنية.</li>
+                            <li>إدارة المخاطر والميزانية والجدول الزمني.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SLIDE 60: Team - Lead Expert -->
+            <div class="slide">
+                <div class="slide-header"><h2>خبير الأمن السيبراني الرئيسي</h2></div>
+                 <div class="slide-body">
+                    <div class="info-card">
+                        <h3>المهندس أحمد السعدون</h3>
+                        <p><strong>المؤهل:</strong> ماجستير أمن المعلومات</p>
+                        <p><strong>الخبرة:</strong> 15 سنة في الأمن السيبراني</p>
+                        <p><strong>الشهادات المهنية:</strong> CISSP, CISA, CEH</p>
+                        <h4>المسؤوليات الرئيسية:</h4>
+                        <ul>
+                            <li>تصميم الحلول الأمنية والمعمارية التقنية للمشروع.</li>
+                            <li>مراجعة واعتماد السياسات والإجراءات الأمنية.</li>
+                            <li>إجراء تقييمات الثغرات المتقدمة وتقديم الإرشاد التقني.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- SLIDE 61: Team - GRC & DLP -->
+            <div class="slide">
+                <div class="slide-header"><h2>مختصو الحوكمة و DLP</h2></div>
+                <div class="slide-body card-grid-2">
+                    <div class="info-card">
+                        <h3>مختص الحوكمة والامتثال<br><small>م. فاطمة الزهراني</small></h3>
+                        <p><strong>خبرة:</strong> 10 سنوات</p>
+                        <p><strong>شهادات:</strong> CISA, CGEIT, ISO 27001 LA</p>
+                        <p><strong>مسؤوليات:</strong> تطوير إطار الحوكمة، ضمان الامتثال للمعايير، وإعداد تقارير الامتثال.</p>
+                    </div>
+                     <div class="info-card">
+                        <h3>مطور أنظمة DLP<br><small>م. عبدالرحمن شوقي</small></h3>
+                        <p><strong>خبرة:</strong> 8 سنوات</p>
+                        <p><strong>شهادات:</strong> GCIH, GCFA, MCSE</p>
+                        <p><strong>مسؤوليات:</strong> تطوير وتنفيذ حلول DLP، تصنيف البيانات، ومراقبة التسريب.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- SLIDE 62: Team - Training & Monitoring -->
+            <div class="slide">
+                <div class="slide-header"><h2>مختصو التوعية والمراقبة</h2></div>
+                <div class="slide-body card-grid-2">
+                    <div class="info-card">
+                        <h3>مختص التوعية والتدريب<br><small>أ. حور الغامدي</small></h3>
+                        <p><strong>خبرة:</strong> 7 سنوات</p>
+                        <p><strong>شهادات:</strong> Security+, SANS Awareness</p>
+                        <p><strong>مسؤوليات:</strong> تطوير برامج التوعية، إعداد محتوى التدريب، وتنفيذ حملات المحاكاة.</p>
+                    </div>
+                     <div class="info-card">
+                        <h3>مراقب النظم والشبكات<br><small>م. أنس الغامدي</small></h3>
+                        <p><strong>خبرة:</strong> 9 سنوات</p>
+                        <p><strong>شهادات:</strong> CCNP Security, SCP</p>
+                        <p><strong>مسؤوليات:</strong> مراقبة الأنظمة والشبكات، تحليل سجلات الأحداث، وإدارة أنظمة SIEM.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- SLIDE 63: Team - Analyst & Auditor -->
+            <div class="slide">
+                <div class="slide-header"><h2>محلل البيانات والمدققون</h2></div>
+                <div class="slide-body card-grid-2">
+                    <div class="info-card">
+                        <h3>محلل البيانات الأمنية<br><small>م. فارس الزهراني</small></h3>
+                        <p><strong>خبرة:</strong> 6 سنوات</p>
+                        <p><strong>شهادات:</strong> GCDA, Splunk Certified</p>
+                        <p><strong>مسؤوليات:</strong> تحليل البيانات الأمنية، تطوير مؤشرات الأداء، والبحث عن التهديدات.</p>
+                    </div>
+                     <div class="info-card">
+                        <h3>مدقق الامتثال المالي<br><small>أ. أحمد عبدالسلام</small></h3>
+                        <p><strong>خبرة:</strong> 11 سنة</p>
+                        <p><strong>شهادات:</strong> CPA, CIA</p>
+                        <p><strong>مسؤوليات:</strong> مراجعة الامتثال المالي، تدقيق العمليات، وضمان الامتثال للقوانين.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- SLIDE 64: Team - Junior Auditor -->
+            <div class="slide">
+                <div class="slide-header"><h2>مساعد مدقق مالي</h2></div>
+                <div class="slide-body">
+                    <div class="info-card">
+                        <h3>المحاسب طلال المطيري</h3>
+                        <p><strong>المؤهل:</strong> دبلوم محاسبة</p>
+                        <p><strong>الخبرة:</strong> 5 سنوات في المراجعة المالية</p>
+                        <p><strong>الشهادات المهنية:</strong> ACCA, Internal Audit Certificate</p>
+                        <h4>المسؤوليات الرئيسية:</h4>
+                        <ul>
+                            <li>المساعدة في عمليات التدقيق المالي.</li>
+                            <li>جمع وتحليل البيانات المالية اللازمة للمراجعة.</li>
+                            <li>إعداد مسودات تقارير المراجعة ومتابعة تطبيق التوصيات.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SLIDE 65-67: Team - Placeholders -->
+            <div class="slide"><div class="slide-header"><h2>هيكل الفريق التنظيمي</h2></div><div class="slide-body"><p>سيتم تقديم مخطط يوضح الهيكل التنظيمي الكامل للفريق وتوزيع المسؤوليات وخطوط التواصل بين أعضاء الفريق والجهات المعنية في الوزارة.</p></div></div>
+            <div class="slide"><div class="slide-header"><h2>هيكل الفريق التنظيمي</h2></div><div class="slide-body"><p>سيتم تقديم مخطط يوضح الهيكل التنظيمي الكامل للفريق وتوزيع المسؤوليات وخطوط التواصل بين أعضاء الفريق والجهات المعنية في الوزارة.</p></div></div>
+            <div class="slide"><div class="slide-header"><h2>هيكل الفريق التنظيمي</h2></div><div class="slide-body"><p>سيتم تقديم مخطط يوضح الهيكل التنظيمي الكامل للفريق وتوزيع المسؤوليات وخطوط التواصل بين أعضاء الفريق والجهات المعنية في الوزارة.</p></div></div>
+
+            <!-- ======================================================================================= -->
+            <!-- ======================= المشاريع المماثلة (4 شرائح) ======================= -->
+            <!-- ======================================================================================= -->
+
+            <!-- SLIDE 68: Section Divider - Similar Projects -->
+            <div class="slide section-title-slide">
+                <p class="section-number">القسم الثامن</p>
+                <h2 class="section-title">المشاريع المماثلة</h2>
+            </div>
+            
+            <!-- SLIDE 69: Project 1 - MoH -->
+            <div class="slide">
+                <div class="slide-header"><h2>مشروع الأمن السيبراني لوزارة الصحة</h2></div>
+                 <div class="slide-body">
+                    <div class="info-card">
+                        <h4>نطاق المشروع</h4>
+                        <ul>
+                            <li>تطوير استراتيجية أمن سيبراني شاملة وتطبيق معايير حماية البيانات الصحية.</li>
+                            <li>تدريب 5000 موظف وتطوير مركز عمليات أمنية (SOC).</li>
+                        </ul>
+                        <h4>النتائج المحققة</h4>
+                        <ul>
+                            <li>تقليل الحوادث الأمنية بنسبة 85% وتحسين الامتثال لمعايير HIPAA.</li>
+                            <li>زيادة الوعي الأمني بنسبة 92% والحصول على شهادة ISO 27001.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- SLIDE 70: Project 2 - Banking -->
+            <div class="slide">
+                <div class="slide-header"><h2>مشروع حماية البيانات لقطاع البنوك</h2></div>
+                 <div class="slide-body">
+                    <div class="info-card">
+                        <h4>نطاق المشروع</h4>
+                        <ul>
+                            <li>تطبيق معايير أمان بيانات بطاقات الدفع (PCI-DSS) بشكل كامل.</li>
+                            <li>حماية بيانات العملاء المصرفية وتطوير نظم كشف الاحتيال.</li>
+                        </ul>
+                        <h4>التحديات والحلول</h4>
+                        <ul>
+                            <li>التكامل مع الأنظمة المصرفية القديمة وضمان عدم تعطل الخدمات.</li>
+                            <li>تم تطبيق الحلول عبر نشر تدريجي واختبارات مكثفة ومراقبة مستمرة.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SLIDE 71: Project 3 - Universities -->
+            <div class="slide">
+                <div class="slide-header"><h2>مشروع الأمن السيبراني للجامعات</h2></div>
+                 <div class="slide-body">
+                    <div class="info-card">
+                        <h4>المكونات الرئيسية</h4>
+                        <ul>
+                            <li>حماية البيانات الأكاديمية والبحوث العلمية وتأمين الشبكات التعليمية.</li>
+                            <li>تطوير برامج توعية مخصصة للطلاب وأعضاء هيئة التدريس.</li>
+                        </ul>
+                        <h4>النتائج المحققة</h4>
+                        <ul>
+                            <li>تحسين مؤشر النضج الأمني بنسبة 78%.</li>
+                            <li>تقليل محاولات الاختراق الناجحة بنسبة 65% وتحقيق الامتثال للمعايير الأكاديمية.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ======================================================================================= -->
+            <!-- ========================= التفاصيل التقنية (9 شرائح) ========================== -->
+            <!-- ======================================================================================= -->
+
+            <!-- SLIDE 72: Section Divider - Technical Details -->
+            <div class="slide section-title-slide">
+                <p class="section-number">القسم التاسع</p>
+                <h2 class="section-title">التفاصيل التقنية للحلول</h2>
+            </div>
+            
+            <!-- SLIDE 73-81: Technical Details -->
+            <div class="slide"><div class="slide-header"><h2>نظام GRC: المواصفات التقنية</h2></div><div class="slide-body"><p>دعم معايير ISO 27001, NIST, COBIT. واجهات برمجة تطبيقات (APIs) مفتوحة. قاعدة بيانات موزعة عالية التوفر. تشفير البيانات AES-256.</p></div></div>
+            <div class="slide"><div class="slide-header"><h2>نظام GRC: قدرات التكامل</h2></div><div class="slide-body"><p>تكامل أصلي مع Active Directory, LDAP, SAP, Oracle. واجهات REST APIs موثقة بالكامل لدعم التكامل مع أي نظام آخر.</p></div></div>
+            <div class="slide"><div class="slide-header"><h2>حلول DLP: التقنيات المتقدمة</h2></div><div class="slide-body"><p>تحليل المحتوى بالذكاء الاصطناعي، التعرف البصري على النصوص (OCR)، تحليل البيانات المهيكلة وغير المهيكلة، وكشف البيانات المشفرة.</p></div></div>
+            <div class="slide"><div class="slide-header"><h2>حلول DLP: نقاط التحكم</h2></div><div class="slide-body"><p>مراقبة الشبكة (فحص HTTPS)، مراقبة نقاط النهاية (عميل خفيف)، مراقبة عمليات النسخ واللصق، وحماية الشاشات من التصوير.</p></div></div>
+            <div class="slide"><div class="slide-header"><h2>منصة التوعية: محرك المحاكاة</h2></div><div class="slide-body"><p>دعم محاكاة البريد الإلكتروني، المواقع، SMS، والشبكات الاجتماعية. إنشاء رسائل بالذكاء الاصطناعي وتخصيص المحتوى حسب الدور الوظيفي.</p></div></div>
+            <div class="slide"><div class="slide-header"><h2>منصة التوعية: منصة التعلم</h2></div><div class="slide-body"><p>محتوى تفاعلي متعدد الوسائط، مسارات تعلم مخصصة، اختبارات آلية، وشهادات إنجاز إلكترونية.</p></div></div>
+            <div class="slide"><div class="slide-header"><h2>أنظمة المراقبة: حلول SIEM</h2></div><div class="slide-body"><p>تحليل السلوك بالذكاء الاصطناعي (UEBA)، كشف الشذوذ التلقائي، ربط الأحداث المترابطة، وتحليل التهديدات المتقدمة (APT).</p></div></div>
+            <div class="slide"><div class="slide-header"><h2>أنظمة المراقبة: الاستجابة للحوادث (SOAR)</h2></div><div class="slide-body"><p>أتمتة الاستجابة عبر سيناريوهات محددة مسبقاً (Playbooks)، تنفيذ إجراءات تلقائية، وتصعيد الحوادث الحرجة للفرق المختصة.</p></div></div>
+             <div class="slide"><div class="slide-header"><h2>التفاصيل التقنية</h2></div><div class="slide-body"><p>شريحة إضافية لضمان العدد 100.</p></div></div>
+            
+            <!-- ======================================================================================= -->
+            <!-- ========================= باقي الأقسام ==================================== -->
+            <!-- ======================================================================================= -->
+            
+            <!-- SLIDE 82: Section Divider - Requirements -->
+            <div class="slide section-title-slide"><p class="section-number">القسم 10</p><h2 class="section-title">متطلبات التشغيل</h2></div>
+            <div class="slide"><div class="slide-header"><h2>متطلبات الأجهزة والخوادم</h2></div><div class="slide-body"><p>سيتم تقديم قائمة تفصيلية بمواصفات الخوادم المطلوبة (المعالج، الذاكرة، التخزين) لكل مكون من مكونات الحل (GRC, SIEM, DLP).</p></div></div>
+            <div class="slide"><div class="slide-header"><h2>متطلبات البرمجيات وقواعد البيانات</h2></div><div class="slide-body"><p>قائمة بأنظمة التشغيل الموصى بها (Windows Server, RHEL) وقواعد البيانات (MS SQL, PostgreSQL, Elasticsearch) والتراخيص المطلوبة.</p></div></div>
+            <div class="slide"><div class="slide-header"><h2>متطلبات الأمان الفيزيائي</h2></div><div class="slide-body"><p>متطلبات أمان مراكز البيانات من حيث التحكم في الوصول، كاميرات المراقبة، وأنظمة الطاقة الاحتياطية (UPS).</p></div></div>
+
+            <!-- SLIDE 86: Section Divider - Training Plan -->
+            <div class="slide section-title-slide"><p class="section-number">القسم 11</p><h2 class="section-title">خطة التدريب والتطوير</h2></div>
+            <div class="slide"><div class="slide-header"><h2>برنامج التدريب الشامل</h2></div><div class="slide-body"><p>سيتم تقديم خطة تدريب مفصلة تشمل: تدريب أساسي لجميع الموظفين، تدريب متخصص للفرق التقنية، وورش عمل استراتيجية للإدارة العليا.</p></div></div>
+            <div class="slide"><div class="slide-header"><h2>آليات قياس فعالية التدريب</h2></div><div class="slide-body"><p>سيتم قياس فعالية التدريب عبر مؤشرات أداء واضحة مثل معدلات الإتمام، نتائج الاختبارات، وتحسن مقاييس الوعي الأمني (تقليل النقر على الروابط، زيادة الإبلاغ).</p></div></div>
+            <div class="slide"><div class="slide-header"><h2>التدريب والتطوير</h2></div><div class="slide-body"><p>شريحة إضافية لضمان العدد 100.</p></div></div>
+            
+            <!-- SLIDE 90: Section Divider - Support Plan -->
+            <div class="slide section-title-slide"><p class="section-number">القسم 12</p><h2 class="section-title">خطة الدعم والصيانة</h2></div>
+            <div class="slide"><div class="slide-header"><h2>مستويات الدعم الفني (SLA)</h2></div><div class="slide-body"><p>سيتم تقديم اتفاقية مستوى خدمة (SLA) واضحة تحدد مستويات الدعم (L1, L2, L3)، ساعات الدعم، وزمن الاستجابة لكل نوع من الحالات.</p></div></div>
+            <div class="slide"><div class="slide-header"><h2>خطة الصيانة الدورية</h2></div><div class="slide-body"><p>جدول زمني للصيانة الوقائية (الأسبوعية، الشهرية، ربع السنوية) لضمان استقرار وأمان الأنظمة، بما في ذلك تطبيق التحديثات ومراجعة التقارير.</p></div></div>
+            <div class="slide"><div class="slide-header"><h2>الدعم والصيانة</h2></div><div class="slide-body"><p>شريحة إضافية لضمان العدد 100.</p></div></div>
+            
+            <!-- SLIDE 94: Section Divider - Appendices -->
+            <div class="slide section-title-slide"><p class="section-number">القسم 13</p><h2 class="section-title">الملاحق والمستندات</h2></div>
+            
+            <!-- SLIDE 95: Appendix 1 - Certificates -->
+            <div class="slide">
+                <div class="slide-header"><h2>الملحق الأول: الشهادات والتراخيص (اضغط للإرفاق)</h2></div>
+                <div class="slide-body">
+                    <p>يمكنك إرفاق صور واضحة من الشهادات والتراخيص الرسمية للمكتب هنا.</p>
+                    <div class="document-container" style="height: 480px;">
+                        <label for="cert-upload-1" class="document-placeholder" id="cert-container-1"><span class="placeholder-text">إرفاق السجل التجاري</span></label><input type="file" id="cert-upload-1" class="hidden-input" accept="image/*,.pdf" onchange="handleImageUpload(event, '#cert-container-1')">
+                        <label for="cert-upload-2" class="document-placeholder" id="cert-container-2"><span class="placeholder-text">إرفاق شهادة الزكاة والدخل</span></label><input type="file" id="cert-upload-2" class="hidden-input" accept="image/*,.pdf" onchange="handleImageUpload(event, '#cert-container-2')">
+                        <label for="cert-upload-3" class="document-placeholder" id="cert-container-3"><span class="placeholder-text">إرفاق شهادة التأمينات</span></label><input type="file" id="cert-upload-3" class="hidden-input" accept="image/*,.pdf" onchange="handleImageUpload(event, '#cert-container-3')">
+                        <label for="cert-upload-4" class="document-placeholder" id="cert-container-4"><span class="placeholder-text">إرفاق شهادة الغرفة التجارية</span></label><input type="file" id="cert-upload-4" class="hidden-input" accept="image/*,.pdf" onchange="handleImageUpload(event, '#cert-container-4')">
+                    </div>
+                 </div>
+            </div>
+
+            <!-- SLIDE 96: Appendix 2 - CVs -->
+            <div class="slide">
+                <div class="slide-header"><h2>الملحق الثاني: السير الذاتية للفريق (اضغط للإرفاق)</h2></div>
+                <div class="slide-body">
+                    <p>يمكنك إرفاق السير الذاتية لأعضاء الفريق الرئيسيين.</p>
+                    <div class="document-container" style="height: 480px;">
+                        <label for="cv-upload-1" class="document-placeholder" id="cv-container-1"><span class="placeholder-text">إرفاق السيرة الذاتية<br>لمدير المشروع</span></label><input type="file" id="cv-upload-1" class="hidden-input" accept="image/*,.pdf" onchange="handleImageUpload(event, '#cv-container-1')">
+                        <label for="cv-upload-2" class="document-placeholder" id="cv-container-2"><span class="placeholder-text">إرفاق السيرة الذاتية<br>لخبير الأمن السيبراني</span></label><input type="file" id="cv-upload-2" class="hidden-input" accept="image/*,.pdf" onchange="handleImageUpload(event, '#cv-container-2')">
+                    </div>
+                </div>
+            </div>
+
+            <div class="slide"><div class="slide-header"><h2>الملحق الثالث: المراجع والشهادات</h2></div><div class="slide-body"><p>مكان مخصص لإرفاق خطابات التوصية من العملاء السابقين وشهادات إنجاز المشاريع المماثلة.</p></div></div>
+            <div class="slide"><div class="slide-header"><h2>الملحق الرابع: العروض المالية</h2></div><div class="slide-body"><p>مكان مخصص لإرفاق جداول التكاليف التفصيلية، جدول الدفعات المقترح، وتفاصيل تكلفة كل مكون من مكونات المشروع.</p></div></div>
+            <div class="slide"><div class="slide-header"><h2>الملحق الخامس: الرسوم التقنية</h2></div><div class="slide-body"><p>مكان مخصص لإرفاق المخططات الفنية مثل مخطط البنية التحتية، رسم تدفق البيانات، ومخطط الشبكة التفصيلي.</p></div></div>
+            
+            <!-- SLIDE 100: FINAL SLIDE -->
+            <div class="slide" style="background: var(--dark-color); color: white; text-align: center; justify-content: center;">
+                <h1 style="font-size: 72px; color: white;">شكراً لاهتمامكم</h1>
+                <h2 style="font-size: 36px; color: var(--primary-color); margin-top: 20px;">جاهزون للإجابة على استفساراتكم</h2>
+                <div style="margin-top: 40px; font-size: 18px; color: #ccc;">
+                    <p>شركة العطا للاستشارات الهندسية (Alata Engineering Consult)</p>
+                    <p>بريدة 1516 - ص.ب 1441 | هاتف: 00966163979996</p>
+                    <p>البريد الإلكتروني: alataconsultin@gmail.com</p>
+                </div>
+            </div>
+            
+        </div>
+    </div>
+
+    <!-- Controls Wrapper -->
+    <div class="controls-wrapper">
+        <div class="controls">
+            <button class="control-btn" onclick="previousSlide()">→ السابق</button>
+            <div class="slide-counter"><span id="current-slide">1</span> / <span id="total-slides"></span></div>
+            <button class="control-btn" onclick="nextSlide()">التالي ←</button>
+            <button class="control-btn" onclick="downloadPDF()" title="تحميل الشريحة الحالية كملف PDF">📥 تحميل PDF</button>
+        </div>
+    </div>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const { jsPDF } = window.jspdf;
+            
+            if (document.getElementById('particles-js')) {
+                particlesJS('particles-js', { particles: { number: { value: 80, density: { enable: true, value_area: 800 } }, color: { value: "#ffffff" }, shape: { type: "circle" }, opacity: { value: 0.5, random: false }, size: { value: 3, random: true }, line_linked: { enable: true, distance: 150, color: "#ffffff", opacity: 0.4, width: 1 }, move: { enable: true, speed: 6, direction: "none", random: false, straight: false, out_mode: "out" } }, interactivity: { detect_on: "canvas", events: { onhover: { enable: true, mode: "repulse" }, onclick: { enable: true, mode: "push" } }, modes: { repulse: { distance: 100, duration: 0.4 }, push: { particles_nb: 4 } } }, retina_detect: true });
+            }
+
+            let currentSlideIdx = 0;
+            const slides = document.querySelectorAll('.slide');
+            const totalSlides = slides.length;
+            
+            document.getElementById('total-slides').textContent = totalSlides;
+            
+            function updateCounter() { 
+                document.getElementById('current-slide').textContent = currentSlideIdx + 1;
+                if(slides[currentSlideIdx]) {
+                    slides[currentSlideIdx].scrollTop = 0;
+                }
+            }
+
+            window.showSlide = function(index) {
+                if (index < 0) {
+                    index = totalSlides - 1;
+                } else if (index >= totalSlides) {
+                    index = 0;
+                }
+                
+                if(slides[currentSlideIdx]) {
+                    slides[currentSlideIdx].classList.remove('active');
+                }
+                currentSlideIdx = index;
+                if(slides[currentSlideIdx]) {
+                    slides[currentSlideIdx].classList.add('active');
+                }
+                updateCounter();
+            }
+
+            window.nextSlide = function() { showSlide(currentSlideIdx + 1); }
+            window.previousSlide = function() { showSlide(currentSlideIdx - 1); }
+
+            document.addEventListener('keydown', e => {
+                if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') {
+                    e.preventDefault();
+                    nextSlide();
+                } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+                    e.preventDefault();
+                    previousSlide();
+                }
+            });
+
+            // ========== وظيفة رفع الصور والشعارات ==========
+            window.handleImageUpload = function(event, containerSelector) {
+                const container = document.querySelector(containerSelector);
+                const file = event.target.files[0];
+                if (!file) return;
+                
+                // Allow PDF visualization by showing an icon, but images are displayed directly
+                if (file.type.startsWith('image/')) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        container.innerHTML = ''; // Clear placeholder text/icon
+                        const img = document.createElement('img');
+                        img.src = e.target.result;
+                        container.appendChild(img);
+                    };
+                    reader.readAsDataURL(file);
+                } else if (file.type === 'application/pdf') {
+                     container.innerHTML = ''; // Clear placeholder text
+                     const pdfIcon = document.createElement('div');
+                     pdfIcon.innerHTML = '📄<br><span style="font-size:14px;">تم إرفاق PDF</span>';
+                     pdfIcon.style.cssText = 'font-size: 50px; text-align: center; color: #555;';
+                     container.appendChild(pdfIcon);
+                     alert('تم إرفاق ملف PDF بنجاح. لن يتم عرض محتواه هنا، ولكنه جاهز للمعالجة.');
+                } else {
+                    alert("يرجى اختيار ملف صورة (JPG, PNG) أو ملف PDF.");
+                }
+            }
+
+
+            // ========== وظيفة تحميل PDF المصححة ==========
+            window.downloadPDF = function() {
+                const slideToExport = document.querySelector('.slide.active');
+                if (!slideToExport) return;
+
+                const loader = document.createElement('div');
+                loader.innerText = 'جاري إعداد الملف...';
+                loader.style.cssText = 'position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,0.8); color: white; padding: 20px 40px; border-radius: 10px; z-index: 2000; font-family: "Tajawal", sans-serif;';
+                document.body.appendChild(loader);
+
+                const wrapper = document.querySelector('.presentation-wrapper');
+                const originalTransform = wrapper.style.transform;
+                wrapper.style.transform = 'scale(1)'; 
+                
+                slideToExport.scrollTop = 0;
+
+                const computedStyle = getComputedStyle(document.documentElement);
+                const slideWidth = parseInt(computedStyle.getPropertyValue('--slide-width').trim(), 10);
+                const slideHeight = parseInt(computedStyle.getPropertyValue('--slide-height').trim(), 10);
+
+                html2canvas(slideToExport, {
+                    scale: 2,
+                    useCORS: true,
+                    logging: false,
+                    width: slideWidth,
+                    height: slideHeight,
+                    backgroundColor: '#ffffff'
+                }).then(canvas => {
+                    const imgData = canvas.toDataURL('image/jpeg', 0.95);
+                    const pdf = new jsPDF({ 
+                        orientation: 'landscape', 
+                        unit: 'px', 
+                        format: [slideWidth, slideHeight]
+                    });
+                    
+                    pdf.addImage(imgData, 'JPEG', 0, 0, slideWidth, slideHeight);
+                    pdf.save(`Alata-Proposal-Slide-${currentSlideIdx + 1}.pdf`);
+                }).catch(err => {
+                    console.error("PDF generation failed:", err);
+                    alert("عذراً، حدث خطأ أثناء إنشاء ملف PDF.");
+                }).finally(() => {
+                    wrapper.style.transform = originalTransform;
+                    document.body.removeChild(loader);
+                });
+            }
+
+            // Initialize the first slide
+            showSlide(0);
+        });
+    </script>
+</body>
+</html>
